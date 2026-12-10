@@ -135,11 +135,15 @@ Open **http://localhost:5173**.
 The backend reads `MONGO_URI` from `server/.env`:
 
 - **Leave it empty** → the app launches a real, temporary **in-memory MongoDB** automatically. Perfect for a quick run with zero setup (data resets when the server stops).
-- **Set it to a MongoDB Atlas / local connection string** → data persists:
+- **Set it to a local or Atlas connection string** → data persists:
   ```
-  MONGO_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxx.mongodb.net/pulse
+  # local MongoDB server
+  MONGO_URI=mongodb://localhost:27017/pulse
+  # …or MongoDB Atlas
+  # MONGO_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxx.mongodb.net/pulse
   PORT=5000
   ```
+  > Tip: with a local server you can browse the stored data in **MongoDB Compass** — connect to `mongodb://localhost:27017` and open the `pulse` database (`monitors` and `checks` collections).
 
 ### Running the tests
 
