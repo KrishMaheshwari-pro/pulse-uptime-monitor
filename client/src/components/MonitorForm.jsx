@@ -40,7 +40,7 @@ export default function MonitorForm({ initial, onClose, onSaved }) {
       const payload = { name: name.trim(), url: url.trim(), intervalSeconds: Number(intervalSeconds) };
       if (isEdit) await MonitorApi.update(initial._id, payload);
       else await MonitorApi.create(payload);
-      onSaved();
+      onSaved(isEdit ? 'updated' : 'created');
     } catch (err) {
       const details = err.response?.data?.details;
       if (details) {

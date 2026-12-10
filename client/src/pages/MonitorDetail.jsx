@@ -4,15 +4,19 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import { MonitorApi } from '../api/client.js';
+import { useToast } from '../components/Toast.jsx';
 import StatusDot from '../components/StatusDot.jsx';
+import StatusHistory from '../components/StatusHistory.jsx';
 import { statusOf, formatMs, formatPercent, timeAgo, duration } from '../utils/format.js';
 
 export default function MonitorDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const notify = useToast();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -44,9 +48,28 @@ export default function MonitorDetail() {
     ms: c.responseTimeMs,
   }));
 
+  async function handleCheckNow() {
+    setBusy(true);
+    notify('Running a check…', 'info');
+    try {
+      const res = await MonitorApi.checkNow(id);
+      await load();
+      notify(`${res.name} is ${res.lastStatus}`, res.lastStatus === 'up' ? 'success' : 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleToggle() {
+    const res = await MonitorApi.toggle(id);
+    await load();
+    notify(res.isPaused ? 'Monitor paused' : 'Monitor resumed', 'info');
+  }
+
   async function handleDelete() {
     if (!window.confirm(`Delete "${data.name}"?`)) return;
     await MonitorApi.remove(id);
+    notify(`Deleted "${data.name}"`, 'info');
     navigate('/');
   }
 
@@ -58,6 +81,15 @@ export default function MonitorDetail() {
         <StatusDot status={status} size={14} />
         <h1>{data.name}</h1>
         <span className={`badge badge--${status}`}>{status}</span>
+        <div className="detail-actions">
+          <button className="btn btn--sm" onClick={handleCheckNow} disabled={busy}>
+            {busy ? 'Checking…' : 'Check now'}
+          </button>
+          <button className="btn btn--sm btn--ghost" onClick={handleToggle}>
+            {data.isPaused ? 'Resume' : 'Pause'}
+          </button>
+          <button className="btn btn--sm btn--ghost btn--danger" onClick={handleDelete}>Delete</button>
+        </div>
       </div>
       <div className="detail-url">{data.url}</div>
 
@@ -81,6 +113,14 @@ export default function MonitorDetail() {
           <div className="tile__label">Last checked</div>
           <div className="tile__value" style={{ fontSize: 20 }}>{timeAgo(data.lastCheckedAt)}</div>
         </div>
+      </div>
+
+      <div className="panel">
+        <h3>
+          Status history
+          <span className="muted" style={{ fontWeight: 400, fontSize: 13 }}> · last 40 checks</span>
+        </h3>
+        <StatusHistory checks={data.recentChecks} max={40} />
       </div>
 
       <div className="panel">
@@ -154,8 +194,6 @@ export default function MonitorDetail() {
           </tbody>
         </table>
       </div>
-
-      <button className="btn btn--ghost btn--danger" onClick={handleDelete}>Delete monitor</button>
     </>
   );
 }

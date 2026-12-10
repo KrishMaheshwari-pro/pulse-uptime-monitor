@@ -80,6 +80,47 @@ const listMonitors = asyncHandler(async (req, res) => {
   res.json(withStats);
 });
 
+/** GET /api/monitors/summary — fleet-wide counts + 24h uptime, via aggregation. */
+const getSummary = asyncHandler(async (req, res) => {
+  // Count monitors by their effective status (a paused monitor overrides up/down).
+  const byStatus = await Monitor.aggregate([
+    {
+      $group: {
+        _id: { $cond: [{ $eq: ['$isPaused', true] }, 'paused', '$lastStatus'] },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+  const counts = { up: 0, down: 0, paused: 0, pending: 0 };
+  byStatus.forEach((g) => {
+    if (g._id in counts) counts[g._id] = g.count;
+  });
+
+  // Average response time and overall uptime across the last 24h of checks.
+  const since = new Date(Date.now() - DAY_MS);
+  const [agg] = await Check.aggregate([
+    { $match: { checkedAt: { $gte: since } } },
+    {
+      $group: {
+        _id: null,
+        avg: { $avg: '$responseTimeMs' },
+        up: { $sum: { $cond: [{ $eq: ['$status', 'up'] }, 1, 0] } },
+        total: { $sum: 1 },
+      },
+    },
+  ]);
+
+  res.json({
+    total: counts.up + counts.down + counts.paused + counts.pending,
+    up: counts.up,
+    down: counts.down,
+    paused: counts.paused,
+    pending: counts.pending,
+    avgResponseTimeMs: agg?.avg != null ? Math.round(agg.avg) : null,
+    overallUptime: agg?.total ? Math.round((agg.up / agg.total) * 1000) / 10 : null,
+  });
+});
+
 /** POST /api/monitors — create a monitor and immediately run its first check. */
 const createMonitor = asyncHandler(async (req, res) => {
   const { name, url, intervalSeconds } = req.body;
@@ -89,6 +130,14 @@ const createMonitor = asyncHandler(async (req, res) => {
   await runCheckForMonitor(monitor).catch(() => {});
 
   res.status(201).json(monitor);
+});
+
+/** POST /api/monitors/:id/check — run a check for this monitor right now. */
+const runCheckNow = asyncHandler(async (req, res) => {
+  const monitor = await Monitor.findById(req.params.id);
+  if (!monitor) return res.status(404).json({ error: 'Monitor not found' });
+  await runCheckForMonitor(monitor);
+  res.json(monitor);
 });
 
 /** GET /api/monitors/:id — full detail: stats, recent checks, incidents. */
@@ -142,7 +191,9 @@ const deleteMonitor = asyncHandler(async (req, res) => {
 
 module.exports = {
   listMonitors,
+  getSummary,
   createMonitor,
+  runCheckNow,
   getMonitor,
   updateMonitor,
   togglePause,

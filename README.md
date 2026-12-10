@@ -22,18 +22,20 @@ When a website or API goes down, you usually hear about it from an annoyed user,
 
 - ✅ **Add / edit / delete monitors** — watch any `http(s)` URL on a chosen interval
 - ✅ **Background watcher** — a scheduled job pings every *due* monitor automatically
+- ✅ **On-demand "Check now"** — trigger an immediate check for any monitor from the UI
 - ✅ **Up / down detection** — 2xx–3xx = up; 4xx/5xx, timeouts and DNS failures = down (handled gracefully, never crashes the server)
-- ✅ **Live dashboard** — status, uptime %, average response time, and a mini response-time sparkline per monitor, auto-refreshing
-- ✅ **Monitor detail** — response-time chart, incident log (down→up periods with duration), and a recent-checks table
+- ✅ **Fleet status banner** — an at-a-glance "all systems operational / N down" headline with overall 24h uptime, computed via a **MongoDB aggregation**
+- ✅ **Live dashboard** — status, uptime %, average response time and a response-time sparkline per monitor, auto-refreshing; **filter** by status and **search** by name/URL, with failing monitors sorted to the top
+- ✅ **Monitor detail** — a 40-check status-history bar, response-time chart, incident log (down→up periods with duration), and a recent-checks table
 - ✅ **Pause / resume** monitors
-- ✅ **Validation + error handling** — on both the client and the server
+- ✅ **Toast notifications** plus **validation and error handling** on both the client and the server
 - ✅ **Tested** — a Jest + Supertest suite covering the major workflows
 
 ### Screenshots
 
-| Monitor detail | New-monitor modal |
-|---|---|
-| ![Detail](docs/screenshots/02-monitor-detail.png) | ![Modal](docs/screenshots/03-new-monitor-modal.png) |
+| Monitor detail (healthy) | Incident tracking (down) | New-monitor modal |
+|---|---|---|
+| ![Detail](docs/screenshots/02-monitor-detail.png) | ![Down](docs/screenshots/04-monitor-detail-down.png) | ![Modal](docs/screenshots/03-new-monitor-modal.png) |
 
 ---
 
@@ -97,8 +99,10 @@ When a website or API goes down, you usually hear about it from an annoyed user,
 |--------|----------|-------------|
 | `GET` | `/api/health` | Health check |
 | `GET` | `/api/monitors` | List monitors with 24h stats + sparkline |
+| `GET` | `/api/monitors/summary` | Fleet-wide counts + 24h uptime (MongoDB aggregation) |
 | `POST` | `/api/monitors` | Create a monitor (runs a first check immediately) |
 | `GET` | `/api/monitors/:id` | Monitor detail: stats, recent checks, incidents |
+| `POST` | `/api/monitors/:id/check` | Run an on-demand check immediately |
 | `PUT` | `/api/monitors/:id` | Update a monitor |
 | `PATCH` | `/api/monitors/:id/toggle` | Pause / resume |
 | `DELETE` | `/api/monitors/:id` | Delete a monitor and its checks |

@@ -9,9 +9,11 @@ const api = axios.create({ baseURL: '/api' });
 // the full API surface easy to see in one place.
 export const MonitorApi = {
   list: () => api.get('/monitors').then((r) => r.data),
+  summary: () => api.get('/monitors/summary').then((r) => r.data),
   get: (id) => api.get(`/monitors/${id}`).then((r) => r.data),
   create: (data) => api.post('/monitors', data).then((r) => r.data),
   update: (id, data) => api.put(`/monitors/${id}`, data).then((r) => r.data),
+  checkNow: (id) => api.post(`/monitors/${id}/check`).then((r) => r.data),
   toggle: (id) => api.patch(`/monitors/${id}/toggle`).then((r) => r.data),
   remove: (id) => api.delete(`/monitors/${id}`).then((r) => r.data),
 };

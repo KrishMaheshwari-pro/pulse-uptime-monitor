@@ -23,7 +23,7 @@ function Sparkline({ data = [] }) {
   );
 }
 
-export default function MonitorCard({ monitor, index = 0, onEdit, onToggle, onDelete }) {
+export default function MonitorCard({ monitor, index = 0, onEdit, onToggle, onCheckNow, onDelete }) {
   const status = statusOf(monitor);
   const stats = monitor.stats || {};
 
@@ -60,6 +60,7 @@ export default function MonitorCard({ monitor, index = 0, onEdit, onToggle, onDe
 
       <div className="card__actions">
         <Link to={`/monitors/${monitor._id}`} className="btn btn--sm btn--ghost">Details</Link>
+        <button className="btn btn--sm btn--ghost" onClick={() => onCheckNow(monitor)}>Check</button>
         <button className="btn btn--sm btn--ghost" onClick={() => onToggle(monitor)}>
           {monitor.isPaused ? 'Resume' : 'Pause'}
         </button>

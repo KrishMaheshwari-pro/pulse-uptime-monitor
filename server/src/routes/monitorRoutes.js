@@ -23,8 +23,10 @@ const monitorBodyRules = [
 const idRule = param('id').isMongoId().withMessage('Invalid monitor id');
 
 router.get('/', controller.listMonitors);
+router.get('/summary', controller.getSummary); // must come before '/:id'
 router.post('/', monitorBodyRules, validate, controller.createMonitor);
 router.get('/:id', idRule, validate, controller.getMonitor);
+router.post('/:id/check', idRule, validate, controller.runCheckNow);
 router.put('/:id', idRule, monitorBodyRules, validate, controller.updateMonitor);
 router.patch('/:id/toggle', idRule, validate, controller.togglePause);
 router.delete('/:id', idRule, validate, controller.deleteMonitor);

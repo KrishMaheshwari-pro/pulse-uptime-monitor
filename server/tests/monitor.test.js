@@ -130,4 +130,33 @@ describe('Pulse Monitor API', () => {
     expect(await Monitor.countDocuments()).toBe(0);
     expect(await Check.countDocuments()).toBe(0);
   });
+
+  test('GET /api/monitors/summary returns fleet-wide counts', async () => {
+    await Monitor.create({ name: 'A', url: 'https://a.example', lastStatus: 'up' });
+    await Monitor.create({ name: 'B', url: 'https://b.example', lastStatus: 'down' });
+    await Monitor.create({ name: 'C', url: 'https://c.example', lastStatus: 'up', isPaused: true });
+
+    const res = await request(app).get('/api/monitors/summary');
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(3);
+    expect(res.body.up).toBe(1); // A
+    expect(res.body.down).toBe(1); // B
+    expect(res.body.paused).toBe(1); // C counts as paused even though lastStatus was "up"
+  });
+
+  test('POST /api/monitors/:id/check runs an immediate check', async () => {
+    axios.get.mockResolvedValueOnce({ status: 200 });
+    const m = await Monitor.create({ name: 'A', url: 'https://a.example' });
+    expect(m.lastStatus).toBe('pending');
+
+    const res = await request(app).post(`/api/monitors/${m._id}/check`);
+    expect(res.status).toBe(200);
+    expect(res.body.lastStatus).toBe('up');
+    expect(await Check.countDocuments({ monitor: m._id })).toBe(1);
+  });
+
+  test('POST /api/monitors/:id/check returns 404 for an unknown id', async () => {
+    const res = await request(app).post('/api/monitors/64b2f0000000000000000000/check');
+    expect(res.status).toBe(404);
+  });
 });
