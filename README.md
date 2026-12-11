@@ -55,7 +55,8 @@ When a website or API goes down, you usually hear about it from an annoyed user,
 - **axios** — API calls
 
 **Testing**
-- **Jest + Supertest** — API/integration tests
+- **Jest + Supertest** — backend API/integration tests
+- **Vitest + React Testing Library** — frontend unit/component tests
 - **mongodb-memory-server** — a real, disposable MongoDB for tests & zero-setup dev
 
 ---
@@ -152,8 +153,11 @@ The backend reads `MONGO_URI` from `server/.env`:
 ### Running the tests
 
 ```bash
-cd server
-npm test
+# backend — Jest + Supertest (12 tests)
+cd server && npm test
+
+# frontend — Vitest + React Testing Library (8 tests)
+cd client && npm test
 ```
 
 ---
