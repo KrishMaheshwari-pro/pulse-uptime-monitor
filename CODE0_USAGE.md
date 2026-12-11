@@ -5,7 +5,7 @@ This document records how the Code0 VS Code extension was used while building Pu
 **Environment**
 - OS: Windows 11
 - VS Code: 1.150.0
-- Code0 extension: _<version from the Extensions panel>_
+- Code0 extension: frigga.code0 v2.3.0 (Code Zero AI IDE by Frigga)
 - Model provider: Code0 via OpenRouter (exact model: _<fill in>_)
 - Note: Code0's default provider ("CodeZero") failed to connect initially, so I switched the provider to OpenRouter.
 
